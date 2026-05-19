@@ -1,259 +1,179 @@
-# Claude for Financial Services
+# A股智能投研助手
 
-Reference agents, skills, and data connectors for the financial-services workflows we see most — investment banking, equity research, private equity, and wealth management.
+基于 [akshare](https://github.com/akfamily/akshare) 开源数据源的 A股垂直投研插件，运行于 [Claude Code](https://claude.com/code)。覆盖投资研究、估值建模、并购交易、财富管理、合规风控、市场分析六大领域，提供 23 个专业技能。
 
-Everything here is available **two ways from one source**: install it as a [Claude Cowork](https://claude.com/product/cowork) plugin, or deploy it through the [Claude Managed Agents API](https://docs.claude.com/en/api/managed-agents) behind your own workflow engine. Same system prompt, same skills — you choose where it runs.
+> **免责声明**：本工具不构成任何投资、法律、税务或会计建议。所有输出均为分析师工作草稿，供合格专业人士审阅。使用者有责任验证输出内容的准确性，并确保遵守适用的法律法规。
 
-> [!IMPORTANT]
-> Nothing in this repository constitutes investment, legal, tax, or accounting advice. These agents draft analyst work product — models, memos, research notes, reconciliations — for review by a qualified professional. They do not make investment recommendations, execute transactions, bind risk, post to a ledger, or approve onboarding; every output is staged for human sign-off. You are responsible for verifying outputs and for compliance with the laws and regulations that apply to your firm.
+## 快速开始
 
-What's in the repo:
+### 安装
 
-- **[Agents](#agents)** — named, end-to-end workflow agents (Pitch Agent, Market Researcher, GL Reconciler, …). Each ships as a Cowork plugin **and** as a [Claude Managed Agent template](./managed-agent-cookbooks) you deploy via `/v1/agents`.
-- **[Vertical plugins](#vertical-plugins)** — the underlying skills, slash commands, and data connectors, bundled by FSI vertical. Install these on their own if you just want `/comps`, `/dcf`, `/earnings` and the connectors without a full agent.
+```bash
+# 安装数据源
+pip install akshare>=1.14.0
 
-## Agents
+# 添加插件市场
+claude plugin marketplace add homepagecn/akshare-agent
 
-Each agent is named for the workflow it runs. They're starting points: install the ones that match your work, then tune the prompts, skills, and connectors to how your firm does it.
+# 安装A股插件
+claude plugin install a-share@claude-for-financial-services
+```
 
-Each agent plugin is **self-contained** — it bundles the skills it uses, so installing the agent is all you need.
+### 使用
 
-| Function | Agent | What it does |
-|---|---|---|
-| **Coverage & advisory** | **[Pitch Agent](./plugins/agent-plugins/pitch-agent)** | Comps, precedents, LBO → branded pitch deck, end to end |
-| | **[Meeting Prep Agent](./plugins/agent-plugins/meeting-prep-agent)** | Briefing pack before every client meeting |
-| **Research & modeling** | **[Market Researcher](./plugins/agent-plugins/market-researcher)** | Sector or theme → industry overview, competitive landscape, peer comps, ideas shortlist |
-| | **[Earnings Reviewer](./plugins/agent-plugins/earnings-reviewer)** | Earnings call + filings → model update → note draft |
-| | **[Model Builder](./plugins/agent-plugins/model-builder)** | DCF, LBO, 3-statement, comps — live in Excel |
-| **Fund admin & finance ops** | **[Valuation Reviewer](./plugins/agent-plugins/valuation-reviewer)** | Ingests GP packages, runs valuation template, stages LP reporting |
-| | **[GL Reconciler](./plugins/agent-plugins/gl-reconciler)** | Finds breaks, traces root cause, routes for sign-off |
-| | **[Month-End Closer](./plugins/agent-plugins/month-end-closer)** | Accruals, roll-forwards, variance commentary |
-| | **[Statement Auditor](./plugins/agent-plugins/statement-auditor)** | Audits LP statements before distribution |
-| **Operations & onboarding** | **[KYC Screener](./plugins/agent-plugins/kyc-screener)** | Parses onboarding docs, runs the rules engine, flags gaps |
+安装后即可在 Claude Code 中使用：
 
-For Managed Agent deployment — `agent.yaml`, leaf-worker subagents, steering-event examples, and per-agent security notes — see **[managed-agent-cookbooks/](./managed-agent-cookbooks)**.
+**斜杠命令** — 输入 `/a-share:命令名` 调用：
 
-## Repository Layout
+```
+/a-share:morning-briefing                    # 今日晨会纪要
+/a-share:earnings-analysis 600519 2025Q3     # 分析贵州茅台季报
+/a-share:dcf-valuation 000858                # 五粮液DCF估值
+/a-share:stock-screen PE<20 ROE>15 市值>100亿 # 多条件筛选
+/a-share:dragon-tiger 2026-05-19             # 龙虎榜日报
+/a-share:macro-dashboard                     # 宏观经济仪表盘
+```
+
+**自然语言** — 直接描述需求，自动匹配技能：
+
+```
+"帮我分析比亚迪的最新财报"     → 季报分析
+"沪深300现在估值高不高"        → 指数分析
+"找一些低估值高ROE的股票"      → 股票筛选
+"宁德时代能买吗，写个首次覆盖"  → 首次覆盖报告
+"今天龙虎榜有什么看点"         → 龙虎榜分析
+"帮我看看这只股票有没有雷"     → 风险筛查
+```
+
+## 功能概览
+
+### 投资研究（7项技能）
+
+| 技能 | 说明 |
+|------|------|
+| 晨会纪要 | 每日早盘分析、涨跌停、北向资金、板块轮动 |
+| 季报分析 | CAS格式财报解读、归母/扣非净利润、单季转换 |
+| 首次覆盖 | 5任务工作流：公司研究→建模→估值→图表→报告 |
+| 行业研究 | 基于申万行业分类的行业分析、政策驱动 |
+| 股票筛选 | 估值/成长/质量/市值/股息/北向资金多维度筛选 |
+| 论点追踪 | 投资论点动态追踪、机构持仓、龙虎榜信号 |
+| 催化剂日历 | 限售股解禁、财报窗口、政策会议 |
+
+### 估值建模（3项技能）
+
+| 技能 | 说明 |
+|------|------|
+| DCF估值 | 中国国债无风险利率、沪深300 beta、WACC 8-15%、5×5敏感性表 |
+| 可比公司 | 申万同行、P/B为核心倍数、SOE折价、行业特异指标 |
+| 市净率分析 | P/B-ROE框架、历史百分位、银行/金融估值专用 |
+
+### 市场分析（4项技能）
+
+| 技能 | 说明 |
+|------|------|
+| 指数分析 | 沪深300/中证500/科创50等、PE/PB百分位、技术指标 |
+| 龙虎榜 | A股独有：游资/机构席位追踪、大额交易分析 |
+| 融资融券 | 多空余额趋势、市场情绪指标、标的股分析 |
+| 宏观仪表盘 | GDP/CPI/PPI/PMI/社融/M2/LPR、经济周期定位 |
+
+### 并购交易（4项技能）
+
+| 技能 | 说明 |
+|------|------|
+| 并购模型 | 证监会审批流程、增厚/稀释分析、业绩对赌 |
+| 买方清单 | 国企整合候选、QFII/PE买方分类 |
+| 流程函件 | 意向书/投标文件/中国并购惯例用语 |
+| 交易追踪 | 证监会并购委审批、公告披露时间线 |
+
+### 财富管理（3项技能）
+
+| 技能 | 说明 |
+|------|------|
+| 客户回顾 | 沪深300基准、打新额度追踪、再平衡建议 |
+| 持仓分析 | 板块配置、风格分析、因子暴露 |
+| 财务规划 | 公募基金/银行理财/信托/个人养老金、A股免税政策 |
+
+### 合规风控（2项技能）
+
+| 技能 | 说明 |
+|------|------|
+| 合规检查 | 证监会法规、QFII额度、负面清单 |
+| 风险筛查 | ST/退市预警、股权质押风险、财务造假信号 |
+
+## A股特色功能
+
+本插件针对A股市场特性进行了深度适配，区别于通用金融工具：
+
+| 特性 | 说明 |
+|------|------|
+| 申万行业分类 | 使用申万一级/二级/三级行业分类体系（非GICS） |
+| 北向资金 | 沪深港通北向资金流向追踪，A股重要情绪指标 |
+| 龙虎榜 | A股独有的大额交易披露数据，追踪游资和机构席位 |
+| 涨跌停分析 | 主板±10%、科创板/创业板±20%、ST±5%涨跌停板 |
+| 融资融券 | 两融余额和标的股分析，A股独有的市场情绪指标 |
+| 限售股解禁 | IPO/定增/股权激励限售股解禁日历，重要催化剂 |
+| P/B-ROE框架 | A股银行/金融股标准估值框架 |
+| ST/退市预警 | 特别处理和退市风险标识追踪 |
+| 股权质押 | 控股股东质押比例预警，A股独有风险因素 |
+| CAS会计准则 | 中国企业会计准则格式，归母/扣非净利润 |
+| 社融/M2/LPR | 中国独有的宏观指标体系 |
+| T+1交易规则 | 次日交收制度对策略和风控的影响 |
+
+## 数据源
+
+使用 [akshare](https://github.com/akfamily/akshare) 开源 Python 库，数据来源包括：
+
+- **东方财富** — 行情、板块、融资融券
+- **新浪财经** — 财务报表、历史行情
+- **同花顺** — 财务摘要、估值数据
+- **巨潮信息网** — 公告、财报披露日期
+- **中证指数公司** — 指数估值（PE/PB）
+
+> akshare 提供延迟数据，适合研究和分析。实时交易请使用 Wind、同花顺 Choice 等专业终端。
+
+## 参考文档
+
+| 文档 | 内容 |
+|------|------|
+| [akshare函数参考](plugins/vertical-plugins/a-share/references/akshare-functions.md) | 40+ akshare API 函数详细说明 |
+| [A股市场结构](plugins/vertical-plugins/a-share/references/a-share-market-structure.md) | 交易所、板块、交易规则、指数体系、申万行业 |
+| [中国会计准则](plugins/vertical-plugins/a-share/references/cas-accounting.md) | CAS与US GAAP/IFRS差异、A股特有指标、财务比率 |
+| [A股估值方法](plugins/vertical-plugins/a-share/references/valuation-methods-cn.md) | DCF参数、P/B-ROE框架、行业适用倍数 |
+
+## 仓库结构
 
 ```
 plugins/
-  agent-plugins/               # Named agents — one self-contained plugin each
-  vertical-plugins/            # Skill + command bundles by FSI vertical, plus MCP connectors
-  partner-built/               # Partner-authored plugins (LSEG, S&P Global)
-managed-agent-cookbooks/       # Claude Managed Agent cookbooks — one dir per agent
-claude-for-msft-365-install/   # Admin tooling to provision the Claude Microsoft 365 add-in
-scripts/                       # deploy-managed-agent.sh · check.py · validate.py · orchestrate.py · sync-agent-skills.py
+  vertical-plugins/
+    a-share/                    # A股垂直插件
+      .claude-plugin/plugin.json  # 插件元数据
+      .mcp.json                   # akshare MCP server 配置
+      commands/                   # 23个斜杠命令
+      skills/                     # 23个专业技能
+      references/                 # 4个参考文档
+    financial-analysis/          # 核心金融建模（西方市场）
+    equity-research/             # 股权研究
+    investment-banking/          # 投资银行
+    private-equity/              # 私募股权
+    wealth-management/           # 财富管理
+    fund-admin/                  # 基金运营
+    operations/                  # 运营/KYC
+  agent-plugins/                 # 命名Agent
+  partner-built/                 # 合作伙伴插件（LSEG、S&P Global）
+managed-agent-cookbooks/         # Claude Managed Agent 模板
+scripts/                         # 部署和验证脚本
 ```
 
-## Getting Started
-
-### Cowork
-
-In Cowork, open **Settings → Plugins → Add plugin** and either:
-
-- **Paste this repo URL** — `https://github.com/anthropics/financial-services` — then pick the agents and verticals you want from the marketplace list, or
-- **Upload a zip** — zip any directory under `plugins/` (e.g. `plugins/agent-plugins/pitch-agent/`) and drop it in.
-
-### Claude Code
+## 开发
 
 ```bash
-# Add the marketplace
-claude plugin marketplace add anthropics/financial-services
+# 验证插件完整性
+python3 scripts/check.py
 
-# Core skills + connectors (install first)
-claude plugin install financial-analysis@claude-for-financial-services
-
-# Named agents — pick the ones you want
-claude plugin install pitch-agent@claude-for-financial-services
-claude plugin install gl-reconciler@claude-for-financial-services
-claude plugin install market-researcher@claude-for-financial-services
-
-# Vertical skill bundles
-claude plugin install investment-banking@claude-for-financial-services
-claude plugin install equity-research@claude-for-financial-services
+# 同步技能到Agent插件
+python3 scripts/sync-agent-skills.py
 ```
 
-Once installed, agents appear in Cowork dispatch, skills fire automatically when relevant, and slash commands are available in your session (`/comps`, `/dcf`, `/earnings`, `/ic-memo`, …).
-
-### Claude Managed Agents
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-scripts/deploy-managed-agent.sh gl-reconciler
-```
-
-Each template under [`managed-agent-cookbooks/`](./managed-agent-cookbooks) references the same system prompt and skills as its plugin counterpart. The deploy script resolves file references, uploads skills, creates leaf-worker subagents, and POSTs the orchestrator to `/v1/agents`. See [`scripts/orchestrate.py`](./scripts/orchestrate.py) for a reference event loop that routes `handoff_request` events between agents via your own orchestration layer.
-
-> **Research Preview:** subagent delegation (`callable_agents`) is a preview capability. See per-agent READMEs for security and handoff guidance.
-
-## How It Fits Together
-
-| | What it is | Where it lives |
-|---|---|---|
-| **Agents** | Self-contained plugins that own a workflow end to end — system prompt plus the skills it uses. Cowork and the Managed Agent wrapper both reference the same directory. | `plugins/agent-plugins/<slug>/` |
-| **Skills** | Domain expertise, conventions, and step-by-step methods Claude draws on automatically when relevant. Authored once in the verticals; each agent bundles a synced copy of the ones it needs. | `plugins/vertical-plugins/<vertical>/skills/` (source) · `plugins/agent-plugins/<slug>/skills/` (bundled) |
-| **Commands** | Slash actions you trigger explicitly (`/comps`, `/earnings`, `/ic-memo`). | `plugins/vertical-plugins/<vertical>/commands/` |
-| **Connectors** | [MCP servers](https://modelcontextprotocol.io/) that wire Claude to your data — terminals, research platforms, document stores. | `plugins/vertical-plugins/financial-analysis/.mcp.json` |
-| **Managed-agent wrappers** | `agent.yaml` + depth-1 subagents + steering examples for headless deployment. | `managed-agent-cookbooks/<slug>/` |
-
-Everything is file-based — markdown and JSON, no build step.
-
-## Vertical Plugins
-
-Start with **financial-analysis** — it carries the shared modeling skills and all data connectors. Add verticals for the workflows you need.
-
-| Plugin | What it adds |
-|---|---|
-| **[financial-analysis](./plugins/vertical-plugins/financial-analysis)** *(core)* | Comps, DCF, LBO, 3-statement, deck QC, Excel audit. All 11 data connectors. |
-| **[investment-banking](./plugins/vertical-plugins/investment-banking)** | CIMs, teasers, process letters, buyer lists, merger models, deal tracking. |
-| **[equity-research](./plugins/vertical-plugins/equity-research)** | Earnings notes, initiations, model updates, thesis and catalyst tracking. |
-| **[private-equity](./plugins/vertical-plugins/private-equity)** | Sourcing, screening, diligence checklists, IC memos, portfolio monitoring. |
-| **[wealth-management](./plugins/vertical-plugins/wealth-management)** | Client reviews, financial plans, rebalancing, reporting, TLH. |
-| **[fund-admin](./plugins/vertical-plugins/fund-admin)** | GL recon, break tracing, accruals, roll-forwards, variance commentary, NAV tie-out. |
-| **[operations](./plugins/vertical-plugins/operations)** | KYC document parsing and rules-grid evaluation. |
-| **[lseg](./plugins/partner-built/lseg)** *(partner)* | Bond RV, swap curves, FX carry, options vol, macro-rates monitoring on LSEG data. |
-| **[sp-global](./plugins/partner-built/spglobal)** *(partner)* | Tear sheets, earnings previews, funding digests on S&P Capital IQ. |
-
-## MCP Integrations
-
-All connectors are centralized in the **financial-analysis** core plugin and shared across the rest.
-
-| Provider | URL |
-|---|---|
-| [Daloopa](https://www.daloopa.com/) | `https://mcp.daloopa.com/server/mcp` |
-| [Morningstar](https://www.morningstar.com/) | `https://mcp.morningstar.com/mcp` |
-| [S&P Global](https://www.spglobal.com/) | `https://kfinance.kensho.com/integrations/mcp` |
-| [FactSet](https://www.factset.com/) | `https://mcp.factset.com/mcp` |
-| [Moody's](https://www.moodys.com/) | `https://api.moodys.com/genai-ready-data/m1/mcp` |
-| [MT Newswires](https://www.mtnewswires.com/) | `https://vast-mcp.blueskyapi.com/mtnewswires` |
-| [Aiera](https://www.aiera.com/) | `https://mcp-pub.aiera.com` |
-| [LSEG](https://www.lseg.com/) | `https://api.analytics.lseg.com/lfa/mcp` |
-| [PitchBook](https://pitchbook.com/) | `https://premium.mcp.pitchbook.com/mcp` |
-| [Chronograph](https://www.chronograph.pe/) | `https://ai.chronograph.pe/mcp` |
-| [Egnyte](https://www.egnyte.com/) | `https://mcp-server.egnyte.com/mcp` |
-
-> MCP access may require a subscription or API key from the provider.
-
-## Claude for Microsoft 365 — Install Tooling
-
-If your firm runs Claude inside Excel, PowerPoint, Word, and Outlook via the Microsoft 365 add-in, [`claude-for-msft-365-install/`](./claude-for-msft-365-install) is the admin tooling to provision it against **your own cloud** — Vertex AI, Bedrock, or an internal LLM gateway — instead of Anthropic's API.
-
-It's a Claude Code plugin (not a Cowork plugin) that walks an IT admin through generating the customized add-in manifest, granting Azure admin consent, and writing per-user routing config via Microsoft Graph. Install with:
-
-```bash
-claude plugin install claude-for-msft-365-install@claude-for-financial-services
-/claude-for-msft-365-install:setup
-```
-
-This is separate from the agents and vertical plugins above — it's the on-ramp that gets the add-in deployed in a tenant, after which the agents and skills here are what runs inside it.
-
-## Making It Yours
-
-These are reference templates — they get better when you tune them to how your firm works.
-
-- **Swap connectors** — point `.mcp.json` at your data providers and internal systems.
-- **Add firm context** — drop your terminology, processes, and formatting standards into skill files.
-- **Bring your templates** — `/ppt-template` teaches Claude your branded PowerPoint layouts.
-- **Adjust agent scope** — edit `agents/<slug>.md` to match how your team actually runs the workflow.
-- **Add your own** — copy the structure for workflows we haven't covered.
-
-## Skill & Command Reference
-
-<details>
-<summary><b>financial-analysis</b> — core modeling, Excel, deck QC</summary>
-
-| Skill | Command | Description |
-|---|---|---|
-| comps-analysis | `/comps` | Comparable company analysis with trading multiples |
-| dcf-model | `/dcf` | DCF valuation with WACC and sensitivity analysis |
-| lbo-model | `/lbo` | Leveraged buyout model |
-| 3-statement-model | `/3-statement-model` | Populate 3-statement financial model templates |
-| audit-xls | `/debug-model` | Excel model audit — formula tracing, hardcode detection, balance checks |
-| clean-data-xls | — | Normalize and clean tabular data in Excel |
-| deck-refresh | — | Re-link and refresh embedded charts/tables across a deck |
-| competitive-analysis | `/competitive-analysis` | Competitive landscape and market positioning |
-| ib-check-deck | — | QC presentations for errors and consistency |
-| pptx-author | — | Produce a `.pptx` file headlessly (Managed Agent mode) |
-| xlsx-author | — | Produce a `.xlsx` file headlessly (Managed Agent mode) |
-| ppt-template-creator | `/ppt-template` | Create reusable PPT template skills |
-| skill-creator | — | Guide for creating new skills |
-
-</details>
-
-<details>
-<summary><b>investment-banking</b> — deal materials and execution</summary>
-
-| Skill | Command | Description |
-|---|---|---|
-| strip-profile | `/one-pager` | One-page company profiles for pitch books |
-| pitch-deck | — | Populate pitch deck templates with data |
-| datapack-builder | — | Build data packs from CIMs and filings |
-| cim-builder | `/cim` | Draft Confidential Information Memorandums |
-| teaser | `/teaser` | Anonymous one-page company teasers |
-| buyer-list | `/buyer-list` | Strategic and financial buyer universe |
-| merger-model | `/merger-model` | Accretion/dilution M&A analysis |
-| process-letter | `/process-letter` | Bid instructions and process correspondence |
-| deal-tracker | `/deal-tracker` | Track live deals, milestones, and action items |
-
-</details>
-
-<details>
-<summary><b>equity-research</b> — coverage and publishing</summary>
-
-| Skill | Command | Description |
-|---|---|---|
-| earnings-analysis | `/earnings` | Post-earnings quarterly update reports |
-| earnings-preview | `/earnings-preview` | Pre-earnings scenario analysis and key metrics |
-| initiating-coverage | `/initiate` | Institutional-quality initiation reports |
-| model-update | `/model-update` | Update financial models with new data |
-| morning-note | `/morning-note` | Morning meeting notes and trade ideas |
-| sector-overview | `/sector` | Industry landscape and thematic reports |
-| thesis-tracker | `/thesis` | Maintain and update investment theses |
-| catalyst-calendar | `/catalysts` | Track upcoming catalysts across coverage |
-| idea-generation | `/screen` | Stock screening and idea sourcing |
-
-</details>
-
-<details>
-<summary><b>private-equity</b> — sourcing through portfolio ops</summary>
-
-| Skill | Command | Description |
-|---|---|---|
-| deal-sourcing | `/source` | Discover companies, check CRM, draft founder outreach |
-| deal-screening | `/screen-deal` | Quick pass/fail on inbound CIMs and teasers |
-| dd-checklist | `/dd-checklist` | Diligence checklists by workstream |
-| dd-meeting-prep | `/dd-prep` | Prep for management presentations and expert calls |
-| unit-economics | `/unit-economics` | ARR cohorts, LTV/CAC, net retention, revenue quality |
-| returns-analysis | `/returns` | IRR/MOIC sensitivity tables |
-| ic-memo | `/ic-memo` | Investment committee memo drafting |
-| portfolio-monitoring | `/portfolio` | Track portfolio company KPIs and variances |
-| value-creation-plan | `/value-creation` | Post-close 100-day plans and EBITDA bridges |
-| ai-readiness | `/ai-readiness` | Assess a portfolio company's AI readiness |
-
-</details>
-
-<details>
-<summary><b>wealth-management</b> — advisor workflows</summary>
-
-| Skill | Command | Description |
-|---|---|---|
-| client-review | `/client-review` | Prep for client meetings with performance and talking points |
-| financial-plan | `/financial-plan` | Retirement, education, estate, and cash-flow projections |
-| portfolio-rebalance | `/rebalance` | Allocation drift analysis and tax-aware rebalancing |
-| client-report | `/client-report` | Client-facing performance reports |
-| investment-proposal | `/proposal` | Proposals for prospective clients |
-| tax-loss-harvesting | `/tlh` | Identify TLH opportunities and manage wash sales |
-
-</details>
-
-## Contributing
-
-Everything here is markdown and YAML. Fork, edit, PR. For new content:
-
-- New skill → add it under `plugins/vertical-plugins/<vertical>/skills/`, then run `python3 scripts/sync-agent-skills.py` to propagate to any agent that bundles it.
-- New agent → `plugins/agent-plugins/<slug>/` (with `agents/<slug>.md` + `skills/`) and a matching `managed-agent-cookbooks/<slug>/`.
-- Run `python3 scripts/check.py` before pushing — it lints every manifest, verifies all cross-file references resolve, and fails if any bundled skill has drifted from its vertical source.
-
-## License
+## 许可证
 
 [Apache License 2.0](./LICENSE)
