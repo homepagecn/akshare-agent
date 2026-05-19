@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "akshare": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "akshare_mcp_server"]
+    }
+  }
+}

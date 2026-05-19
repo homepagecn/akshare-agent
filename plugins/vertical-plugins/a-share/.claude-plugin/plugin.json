@@ -1,0 +1,8 @@
+{
+  "name": "a-share",
+  "version": "0.1.0",
+  "description": "A股市场垂直插件：投资研究、估值建模、并购交易、财富管理、合规风控、市场分析，集成 akshare 数据源",
+  "author": {
+    "name": "Anthropic FSI"
+  }
+}

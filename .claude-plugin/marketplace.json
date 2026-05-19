@@ -40,6 +40,11 @@
       "description": "Operational workflows: KYC document parsing and rules-grid evaluation"
     },
     {
+      "name": "a-share",
+      "source": "./plugins/vertical-plugins/a-share",
+      "description": "A-share (A股) market tools: equity research, valuation modeling, M&A, wealth management, compliance/risk, and market analysis with akshare data"
+    },
+    {
       "name": "pitch-agent",
       "source": "./plugins/agent-plugins/pitch-agent",
       "description": "Comps, precedents, LBO to a branded pitch deck, end to end"
