@@ -1,26 +1,18 @@
-# A股 (A-Share) 垂直插件
+# A股智能投研插件
 
-A股市场垂直插件：投资研究、估值建模、并购交易、财富管理、合规风控、市场分析。集成 akshare 开源数据源。
+基于 [akshare](https://github.com/akfamily/akshare) 开源数据源的 A股垂直插件，覆盖投资研究、估值建模、并购交易、财富管理、合规风控、市场分析六大领域，提供 23 个专业技能和对应的斜杠命令。
 
 ## 安装
-
-### 1. 安装数据源
 
 ```bash
 pip install akshare>=1.14.0
 ```
 
-akshare 通过网页抓取东方财富、新浪财经、巨潮信息网、中证指数公司等数据源。函数 API 可能在版本间变动，建议定期 `pip install akshare --upgrade`。
+在 Claude Code 中将 `a-share` 插件添加到当前工作区，或从插件市场搜索"A股"安装。
 
-### 2. 启用插件
+## 使用方法
 
-在 Claude Code 中将 `a-share` 插件添加到当前工作区。插件已在 `marketplace.json` 中注册，可直接从插件市场搜索"A股"安装。
-
-## 使用方式
-
-### 方式一：斜杠命令
-
-在 Claude Code 对话中输入 `/a-share:命令名` 直接调用：
+### 斜杠命令
 
 ```
 /a-share:morning-briefing                          # 今日晨会纪要
@@ -48,104 +40,110 @@ akshare 通过网页抓取东方财富、新浪财经、巨潮信息网、中证
 /a-share:risk-screening 000001                     # 风险筛查
 ```
 
-### 方式二：自然语言
+### 自然语言
 
-直接用中文描述需求，插件会根据触发条件自动匹配对应技能：
+直接用中文描述需求，自动匹配技能：
 
-| 你说的话 | 自动触发技能 |
-|---------|------------|
-| "帮我分析比亚迪的最新财报" | `earnings-analysis` |
-| "沪深300现在估值高不高" | `index-analysis` |
-| "找一些低估值高ROE的股票" | `stock-screen` |
-| "宁德时代能买吗，写个首次覆盖" | `initiating-coverage` |
-| "今天龙虎榜有什么看点" | `dragon-tiger` |
-| "银行板块现在能不能买" | `pb-analysis` + `sector-overview` |
-| "帮我看看这只股票有没有雷" | `risk-screening` |
-| "生成今日晨会纪要" | `morning-briefing` |
-| "帮我做个DCF" | `dcf-valuation` |
-| "宏观经济现在什么情况" | `macro-dashboard` |
+| 你说的话 | 触发技能 |
+|---------|---------|
+| "帮我分析比亚迪的最新财报" | 季报分析 |
+| "沪深300现在估值高不高" | 指数分析 |
+| "找一些低估值高ROE的股票" | 股票筛选 |
+| "宁德时代能买吗，写个首次覆盖" | 首次覆盖 |
+| "今天龙虎榜有什么看点" | 龙虎榜分析 |
+| "银行板块现在能不能买" | 市净率分析 + 行业研究 |
+| "帮我看看这只股票有没有雷" | 风险筛查 |
+| "生成今日晨会纪要" | 晨会纪要 |
+| "帮我做个DCF" | DCF估值 |
+| "宏观经济现在什么情况" | 宏观仪表盘 |
 
-### 方式三：多技能组合
+### 多技能组合
 
-复杂任务可以组合多个技能，Claude 会按依赖顺序执行：
+```
+"全面分析贵州茅台"
+  → 风险筛查 → 季报分析 → DCF估值 → 可比公司分析
 
-- "全面分析贵州茅台" → `risk-screening` → `earnings-analysis` → `dcf-valuation` → `comps-analysis`
-- "我要做白酒行业投研" → `sector-overview` → `stock-screen` → 选定个股后 `initiating-coverage`
-- "检查我的持仓有没有问题" → `portfolio-analysis` → `risk-screening` → `compliance-check`
+"我要做白酒行业投研"
+  → 行业研究 → 股票筛选 → 选定个股后首次覆盖
+
+"检查我的持仓有没有问题"
+  → 持仓分析 → 风险筛查 → 合规检查
+```
+
+## 技能清单
+
+### 投资研究（7项）
+
+| 技能 | 说明 | 关键数据 |
+|------|------|---------|
+| 晨会纪要 | 每日早盘分析、涨跌停、北向资金、板块轮动 | 上证/深证/沪深300、涨跌停、北向资金 |
+| 季报分析 | CAS格式财报解读、归母/扣非净利润、单季转换 | 财务报表、财务指标、分析师预测 |
+| 首次覆盖 | 5任务工作流：公司研究→建模→估值→图表→报告 | 个股信息、财务报表、PE/PB历史 |
+| 行业研究 | 基于申万行业分类的行业分析 | 申万行业列表、成分股、行业汇总 |
+| 股票筛选 | 多维度筛选：估值/成长/质量/市值/股息 | 全A股行情、财务指标 |
+| 论点追踪 | 投资论点动态追踪、信号更新 | 机构持仓、融资融券、北向资金、龙虎榜 |
+| 催化剂日历 | 限售股解禁、财报窗口、政策日历 | 披露日期、解禁日期、分红派息 |
+
+### 估值建模（3项）
+
+| 技能 | 说明 | 关键数据 |
+|------|------|---------|
+| DCF估值 | 中国国债无风险利率、沪深300 beta、WACC 8-15% | 财务报表、历史行情、公司信息 |
+| 可比公司 | 申万同行、P/B为核心倍数、行业特异指标 | 行业成分股、行情、财务指标 |
+| 市净率分析 | P/B-ROE框架、历史百分位、银行估值专用 | PB历史、行业汇总、财务指标 |
+
+### 市场分析（4项）
+
+| 技能 | 说明 | 关键数据 |
+|------|------|---------|
+| 指数分析 | 沪深300/中证500/科创50等、PE/PB百分位 | 指数日线、中证估值、成分股 |
+| 龙虎榜 | A股独有：游资/机构席位追踪、大额交易分析 | 龙虎榜明细、统计、机构买卖 |
+| 融资融券 | 多空余额、市场情绪指标 | 沪深融资融券、个股明细 |
+| 宏观仪表盘 | GDP/CPI/PPI/PMI/社融/M2/LPR、周期定位 | GDP、CPI、PMI、社融、M2、LPR |
+
+### 并购交易（4项）
+
+| 技能 | 说明 |
+|------|------|
+| 并购模型 | 证监会审批流程、增厚/稀释分析、业绩对赌 |
+| 买方清单 | 国企整合候选、QFII/PE买方分类 |
+| 流程函件 | 意向书/投标文件/中国并购惯例用语 |
+| 交易追踪 | 证监会并购委审批、公告披露时间线 |
+
+### 财富管理（3项）
+
+| 技能 | 说明 |
+|------|------|
+| 客户回顾 | 沪深300基准、打新额度追踪、再平衡建议 |
+| 持仓分析 | 板块配置、风格分析、因子暴露 |
+| 财务规划 | 公募基金/银行理财/信托/个人养老金、A股免税政策 |
+
+### 合规风控（2项）
+
+| 技能 | 说明 |
+|------|------|
+| 合规检查 | 证监会法规、QFII额度、负面清单 |
+| 风险筛查 | ST/退市预警、股权质押风险、财务造假信号 |
 
 ## 数据说明
 
 - akshare 提供的是**延迟数据**，非实时 tick 数据，适合研究和分析用途
 - 实时交易决策请使用 Wind、同花顺 Choice 等专业终端
-- 季报数据为**累计值**（Q1、H1、Q1-Q3、年度），单季度数据需自行计算（Q2 = H1 - Q1）
+- 季报数据为**累计值**（Q1、H1、Q1-Q3、年度），单季度需自行计算（Q2单季 = H1 − Q1）
 - 股票代码格式：6位数字，如 `600519`（上交所）、`000858`（深交所）、`300750`（创业板）、`688981`（科创板）
-
-## 技能概览
-
-### 投资研究 (7)
-| 技能 | 说明 |
-|------|------|
-| `morning-briefing` | A股晨会纪要 |
-| `earnings-analysis` | 季报/年报分析 |
-| `initiating-coverage` | 首次覆盖报告（5任务工作流） |
-| `sector-overview` | 行业研究（申万分类） |
-| `stock-screen` | 股票筛选 |
-| `thesis-tracker` | 投资论点追踪 |
-| `catalyst-calendar` | 催化剂日历 |
-
-### 估值建模 (3)
-| 技能 | 说明 |
-|------|------|
-| `dcf-valuation` | DCF估值模型 |
-| `comps-analysis` | 可比公司分析 |
-| `pb-analysis` | 市净率分析 |
-
-### 市场分析 (4)
-| 技能 | 说明 |
-|------|------|
-| `index-analysis` | 指数分析 |
-| `dragon-tiger` | 龙虎榜分析 |
-| `margin-trading` | 融资融券分析 |
-| `macro-dashboard` | 宏观经济仪表盘 |
-
-### 并购交易 (4)
-| 技能 | 说明 |
-|------|------|
-| `merger-model` | 并购模型 |
-| `buyer-list` | 买方清单 |
-| `process-letter` | 流程函件 |
-| `deal-tracker` | 交易追踪 |
-
-### 财富管理 (3)
-| 技能 | 说明 |
-|------|------|
-| `client-review` | 客户回顾 |
-| `portfolio-analysis` | 持仓分析 |
-| `financial-plan` | 财务规划 |
-
-### 合规风控 (2)
-| 技能 | 说明 |
-|------|------|
-| `compliance-check` | 合规检查 |
-| `risk-screening` | 风险筛查 |
 
 ## 参考文档
 
-- `references/akshare-functions.md` — akshare API 函数参考
-- `references/a-share-market-structure.md` — A股市场结构
-- `references/cas-accounting.md` — 中国企业会计准则
-- `references/valuation-methods-cn.md` — A股估值方法论
+| 文档 | 内容 |
+|------|------|
+| [akshare函数参考](references/akshare-functions.md) | 40+ akshare API 函数详细说明 |
+| [A股市场结构](references/a-share-market-structure.md) | 交易所、板块、交易规则、指数体系、申万行业 |
+| [中国会计准则](references/cas-accounting.md) | CAS与企业会计准则差异、A股特有指标、财务比率 |
+| [A股估值方法](references/valuation-methods-cn.md) | DCF参数、P/B-ROE框架、行业适用倍数 |
 
 ## MCP 配置
 
-`.mcp.json` 配置了 akshare stdio MCP server。两种数据调用方式：
+`.mcp.json` 配置了 akshare stdio MCP server，两种数据调用方式：
 
-1. **MCP 模式**（推荐）：启动 `akshare_mcp_server` 后，Claude 通过 MCP 协议调用 akshare 函数
-2. **Bash 备选**：当 MCP server 不可用时，技能通过 Bash 直接调用 `python -c "import akshare as ak; ..."`
-
-## 参考文档
-
-- `references/akshare-functions.md` — 40+ akshare API 函数详细说明
-- `references/a-share-market-structure.md` — 交易所、板块、交易规则、指数体系
-- `references/cas-accounting.md` — CAS vs US GAAP/IFRS 差异、A股特有指标
-- `references/valuation-methods-cn.md` — DCF参数、P/B-ROE框架、行业倍数
+1. **MCP 模式**（推荐）：启动 `akshare_mcp_server` 后，通过 MCP 协议调用 akshare 函数
+2. **Bash 备选**：MCP server 不可用时，通过 Bash 直接调用 `python -c "import akshare as ak; ..."`
